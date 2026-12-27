@@ -30,6 +30,7 @@ grant any rights in the original game.
 | [rbengine](https://github.com/RetroPortingToolKit/rbengine) | Rollback snapshot ring for netplay | MIT |
 | [minicoro](https://github.com/edubart/minicoro) | The game fiber's context switch | Unlicense or MIT-0 (LuaCoco parts: MIT) |
 | [clowncommon](https://github.com/Clownacy/clowncommon), [tomlc99](https://github.com/cktan/tomlc99) | Engine helpers, TOML parsing | ISC, MIT |
+| [n64brew2025](https://github.com/lambertjamesd/n64brew2025) `src/intro/logo.c`, from N64brew-GameJam2024 | The libdragon logo at power-on (`platform/n64/logo_n64.c`, `platform/n64/intro/`) | MIT, text in the file |
 | [xmen2disasm](https://github.com/crabsmack/xmen2disasm) | The disassembly (submodule) | MIT, see its NOTICE.md |
 
 The engine's own list is `segagenesisrecomp/THIRD-PARTY-LICENSES.md`; the release packages

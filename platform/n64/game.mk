@@ -25,7 +25,7 @@ CPPFLAGS := -MMD -MP -fno-strict-aliasing -include platform/n64/video_native.h \
 	-Iplatform/n64 -Igame/include -Igame/runtime -Iplatform -Iplatform/native -Isegagenesisrecomp/runner/video
 SOURCES := $(wildcard build/n64/handbridge/handc/*.cpp)
 OBJECTS := $(patsubst build/n64/handbridge/handc/%.cpp,$(BUILD_DIR)/handc/%.o,$(SOURCES))
-EXTRA := $(BUILD_DIR)/machine.o $(BUILD_DIR)/memory.o $(BUILD_DIR)/bridge.o $(BUILD_DIR)/vdp.o $(BUILD_DIR)/players34.o $(BUILD_DIR)/rdp_scene.o $(BUILD_DIR)/sound_native.o
+EXTRA := $(BUILD_DIR)/machine.o $(BUILD_DIR)/memory.o $(BUILD_DIR)/bridge.o $(BUILD_DIR)/vdp.o $(BUILD_DIR)/players34.o $(BUILD_DIR)/rdp_scene.o $(BUILD_DIR)/players_n64.o $(BUILD_DIR)/logo_n64.o $(BUILD_DIR)/sound_native.o
 
 .PHONY: all native-link-check
 all: $(ROM_NAME).z64
@@ -54,7 +54,15 @@ $(BUILD_DIR)/vdp.o: platform/n64/video_native.c platform/n64/video_native.h
 	@mkdir -p $(@D)
 	$(N64_CC) $(N64_CFLAGS) $(CPPFLAGS) -c $< -o $@
 
-$(BUILD_DIR)/rdp_scene.o: platform/n64/rdp_scene.cpp platform/n64/scene.hpp platform/n64/page_commands.hpp platform/n64/sprite_scene.hpp platform/n64/operator_masks.hpp platform/n64/native_sprites.hpp
+$(BUILD_DIR)/players_n64.o: platform/n64/players_n64.cpp platform/n64/players_n64.hpp platform/n64/scene.hpp platform/n64/sprite_scene.hpp
+	@mkdir -p $(@D)
+	$(N64_CXX) $(N64_CXXFLAGS) $(CPPFLAGS) -std=gnu++17 -O2 -c $< -o $@
+
+$(BUILD_DIR)/logo_n64.o: platform/n64/logo_n64.c
+	@mkdir -p $(@D)
+	$(N64_CC) $(N64_CFLAGS) $(CPPFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/rdp_scene.o: platform/n64/rdp_scene.cpp platform/n64/players_n64.hpp platform/n64/scene.hpp platform/n64/page_commands.hpp platform/n64/sprite_scene.hpp platform/n64/operator_masks.hpp platform/n64/native_sprites.hpp
 	@mkdir -p $(@D)
 	$(N64_CXX) $(N64_CXXFLAGS) $(CPPFLAGS) -std=gnu++17 -c $< -o $@
 
@@ -62,7 +70,12 @@ $(BUILD_DIR)/sound_native.o: platform/n64/sound_native.cpp platform/n64/sound_co
 	@mkdir -p $(@D)
 	$(N64_CXX) $(N64_CXXFLAGS) $(CPPFLAGS) -std=gnu++17 -O2 -c $< -o $@
 
-$(BUILD_DIR)/$(ROM_NAME).elf: $(OBJECTS) $(EXTRA)
+# Os 3 mil objetos do jogo num so (a lista inteira na linha de comando do ld passa do limite do Linux).
+$(BUILD_DIR)/handc_all.o: $(OBJECTS)
+	$(file >$(BUILD_DIR)/handc_all.rsp,$(OBJECTS))
+	$(N64_LD) -r -o $@ @$(BUILD_DIR)/handc_all.rsp
+
+$(BUILD_DIR)/$(ROM_NAME).elf: $(BUILD_DIR)/handc_all.o $(EXTRA)
 $(BUILD_DIR)/$(ROM_NAME).elf: CXX=$(N64_CXX)
 $(BUILD_DIR)/$(ROM_NAME).elf: LDFLAGS=$(N64_LDFLAGS)
 
@@ -71,9 +84,14 @@ build/n64/native_audio/voices_v.pcm build/n64/native_audio/voices_v.idx &: tools
 	g++ -O2 -std=c++17 tools/n64_trim_audio.cpp -o build/n64/hostcheck/trim-audio
 	build/n64/hostcheck/trim-audio build/n64/native_audio
 
-$(BUILD_DIR)/$(ROM_NAME).dfs: game/xmen2.bin build/n64/native_audio/voices_v.pcm build/n64/native_audio/voices_v.idx
+LOGO := $(patsubst %,$(BUILD_DIR)/fs/intro/dragon%.sprite,1 2 3 4)
+$(BUILD_DIR)/fs/intro/%.sprite: platform/n64/intro/%.png
+	@mkdir -p $(@D)
+	$(N64_MKSPRITE) -f I8 -o $(@D) $<
+
+$(BUILD_DIR)/$(ROM_NAME).dfs: $(LOGO) game/xmen2.bin build/n64/native_audio/voices_v.pcm build/n64/native_audio/voices_v.idx
 	@mkdir -p $(BUILD_DIR)/fs
-	cp $< $(BUILD_DIR)/fs/xmen2.bin
+	cp game/xmen2.bin $(BUILD_DIR)/fs/xmen2.bin
 	cp build/n64/native_audio/voices_v.pcm $(BUILD_DIR)/fs/voices.pcm
 	cp build/n64/native_audio/voices_v.idx $(BUILD_DIR)/fs/voices.idx
 	$(N64_MKDFS) $@ $(BUILD_DIR)/fs

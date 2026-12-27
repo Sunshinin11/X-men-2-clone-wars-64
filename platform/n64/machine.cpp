@@ -29,6 +29,8 @@ void fn_validate_tables();
 #endif
 }
 static GVDP video __attribute__((aligned(16)));
+extern "C" void x2_play_intro_logo(void);
+extern bool x2_more_players;
 extern "C" bool x2_rdp_draw(surface_t*,GVDP*,const uint16_t*);
 extern "C" void x2_rdp_prepare(GVDP*,const uint16_t*);
 static uint16_t palette[256],sr=0x2700;
@@ -96,7 +98,7 @@ static void vblank_cb(void*) { g_vblanks++; }
 static void poll_game_input(){}
 #endif
 
-static uint16_t bus(void*,uint32_t a){a&=0xffffff;uint16_t v=0;for(int k=0;k<2;k++){unsigned p=(a+k)&0xffffff;v=v<<8|(p<0x200000?g_rom[p]:p>=0xff0000?xm_ram_peek8(p):0xff);}return v;}
+static uint16_t bus(void*,uint32_t a){a&=0xffffff;uint16_t v=0;for(int k=0;k<2;k++){unsigned p=(a+k)&0xffffff;v=v<<8|(p<0x200000?g_rom[p]:p>=0xff0000?xm_ram_peek8(p):p>=0xfe0000?xm_region[p&0xffff]:0xff);}return v;}
 static void colour(void*,unsigned i,uint16_t c){if(i>=64)return;for(int k=0;k<3;k++){uint32_t rgb=genesis_dac_cram_to_argb(c,k);palette[i+k*64]=(((rgb>>19)&31)<<11)|(((rgb>>11)&31)<<6)|(((rgb>>3)&31)<<1)|1;}}
 static void vint(){if(in_irq||!(video.reg[1]&32)||((sr>>8)&7)>=6)return;in_irq=true;g_logic_ticks++;unsigned old=sr;sr=(sr&~0x700)|0x600;auto mark=xm::frame_mark();xm::frame_alloc(26);uint32_t d0=xm::g_d0;Irq_VBlankVector();xm::g_d0=d0;xm::frame_release(mark);sr=old;in_irq=false;}
 
@@ -129,6 +131,7 @@ static void hud_frame_done(){
 }
 #endif
 static void wait_shown(uint32_t target);
+static bool s_two_fields;   // este quadro do jogo vale dois campos (2 ou mais jogadores)
 static uint32_t s_prev_target;static surface_t*s_prev_fb;
 static void present(){
 #if X2_HUD
@@ -176,7 +179,8 @@ static void present(){
 
  disable_interrupts();
  bool late;
- uint32_t target=x2_next_present_vblank(g_vblanks,last_scheduled_vblank,observing_display,late,X2_PRESENT_VBLANKS);
+ uint32_t target=x2_next_present_vblank(g_vblanks,last_scheduled_vblank,observing_display,late,s_two_fields?2:X2_PRESENT_VBLANKS);
+ s_two_fields=false;
  pending_vblank=target;pending_surface=fb;enable_interrupts();
 #if X2_RDP_OVERLAP
  s_prev_target=target;s_prev_fb=fb;   // nao espera: a CPU segue para o proximo quadro enquanto o RDP desenha
@@ -290,6 +294,9 @@ static void present(){
 extern "C" {
 XmOptions g_opt={};
 void plat_sync_point(){if(in_irq)return;poll_game_input();vint();present();}
+// Com 2 ou mais jogadores o jogo anda a cada dois campos. A contagem dos dois campos fica na hora de mostrar o quadro, e a
+// logica nao para no meio esperando o primeiro: o tempo que sobra de um quadro cobre o seguinte.
+void plat_two_step_tick(){if(in_irq)return;poll_game_input();vint();s_two_fields=true;}
 void plat_wait_vint(){if(!in_irq){
  uint32_t vb=g_vblanks;
 #if X2_AUDIO_OPT && defined(N64)
@@ -327,9 +334,13 @@ void plat_z80_ram_write8(uint32_t a,uint8_t v){
  }
 }
 void plat_tmss_write32(uint32_t){}
+// Os botoes do jogo em cada controle: as tres acoes lado a lado nos C (o polegar rola de uma para a outra, e da para pular e
+// bater segurando o golpe especial), e A e B repetem pular e bater. No Mega Drive: B bate, C pula, A e o golpe especial.
+struct X2Pad{bool hit,jump,power;};
+static X2Pad actions(const joypad_buttons_t&b){return {b.c_left||b.b,b.c_down||b.a,b.c_right!=0};}
 uint8_t plat_io_read8(int r){
  r&=15;
- if(r==1||r==2){auto b=joypad_get_buttons_held((joypad_port_t)(r-1));uint8_t v=0x7f;bool th=io[r]&64;if(b.d_up)v&=~1;if(b.d_down)v&=~2;if(th){if(b.d_left)v&=~4;if(b.d_right)v&=~8;if(b.b)v&=~16;if(b.c_right)v&=~32;}else{v&=~12;if(b.a)v&=~16;if(b.start)v&=~32;}return(v&~io[r+3])|(io[r]&io[r+3]);}
+ if(r==1||r==2){auto b=joypad_get_buttons_held((joypad_port_t)(r-1));const X2Pad act=actions(b);uint8_t v=0x7f;bool th=io[r]&64;if(b.d_up)v&=~1;if(b.d_down)v&=~2;if(th){if(b.d_left)v&=~4;if(b.d_right)v&=~8;if(act.hit)v&=~16;if(act.jump)v&=~32;}else{v&=~12;if(act.power)v&=~16;if(b.start)v&=~32;}return(v&~io[r+3])|(io[r]&io[r+3]);}
  return io[r];
 }
 void plat_io_write8(int r,uint8_t v){io[r&15]=v;}uint16_t plat_io_ctrl12_read16(){return io[4]*257;}uint32_t plat_io_ctrl12_read32(){return (uint32_t)io[4]*0x1010000|io[5]*257;}uint16_t plat_io_ctrl3_read16(){return io[6]*257;}
@@ -339,7 +350,13 @@ int plat_ws_view(){return 0;}int plat_ws_left(){return 0;}int plat_ws_right(){re
  if(test_scene)return atoi(test_scene);
 #endif
  return s;
-}void plat_p34_enter(int){}unsigned short plat_pad34(int){return 0;}int plat_p34_dma(unsigned long,unsigned short,unsigned short){return 0;}void plat_spr_dropped(int){}void plat_p34_hud(int,short,short,int,unsigned short){}void plat_hud_char(int,int){}
+}void plat_spr_dropped(int){}
+// controles 3 e 4 no formato do jogo: cima baixo esquerda direita B C A Start, e $4000 (6 botoes)
+unsigned short plat_pad34(int k){
+ if(k!=3&&k!=4)return 0;
+ const auto b=joypad_get_buttons_held((joypad_port_t)(k-1));const X2Pad act=actions(b);
+ return 0x4000|(b.d_up?1:0)|(b.d_down?2:0)|(b.d_left?4:0)|(b.d_right?8:0)|(act.hit?16:0)|(act.jump?32:0)|(act.power?64:0)|(b.start?128:0);
+}
 
 int main(){
  debug_init_isviewer();
@@ -352,6 +369,9 @@ int main(){
  dfs_close(f);
  xm_native_mem_init();
  joypad_init();
+#ifdef N64
+ x2_play_intro_logo();   // (antes do som e da tela do jogo: abre a tela dela e fecha no fim)
+#endif
 #ifdef X2_TEST_RDP_DEVICE
  xm::fn_validate_tables();
 #endif
@@ -365,7 +385,11 @@ int main(){
  gvdp_init(&video);
  video.bus_read=bus;
  video.colour_updated=colour;
- g_opt.players=2;
+ // Controle ligado na porta 3 ou 4 ao abrir o jogo: modo de 3 ou 4 jogadores. Sem eles, o jogo de sempre.
+ joypad_poll();
+ g_opt.players=joypad_is_connected(JOYPAD_PORT_4)?4:joypad_is_connected(JOYPAD_PORT_3)?3:2;
+ x2_more_players=g_opt.players>2;
+ g_opt.full_rate_2p=1;   // dois jogadores a 60 quadros por segundo (no Mega Drive eram 30); com 3 ou 4, 30
  EntryPoint();
  return 0;
 }

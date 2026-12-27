@@ -4,8 +4,8 @@
 #include <stdarg.h>
 #include <string.h>
 extern "C" {
-static uint8_t arena_storage[0x20000] __attribute__((aligned(16)));
-uint8_t *xm_arena=arena_storage,*xm_arena_ffff=arena_storage+0x10000;
+uint8_t xm_arena_storage[0x20000] __attribute__((aligned(0x20000)));   // (alinhada ao tamanho: xmen2_mem.h)
+#define xm_arena xm_arena_storage
 uint8_t xm_tags[0x10000];
 uint8_t g_rom[0x200000] __attribute__((aligned(16)));
 }

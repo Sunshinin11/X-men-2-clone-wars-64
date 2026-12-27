@@ -102,8 +102,16 @@ extern "C" {
 #ifdef XMEN2_NATIVE
 /* NATIVE: game memory is native storage (game/runtime/native_rt.cpp), the work-RAM arena laid out
    as the 68000's, mapped twice back to back ($00FFxxxx, then the same memory as $FFFFxxxx) */
+#ifdef XMEN2_N64
+/* N64: the arena is at a fixed place, on a 128 KB boundary (platform/n64/memory.cpp), so an access finds
+   out that it is in it with one shift and needs no pointer loaded from memory */
+extern uint8_t xm_arena_storage[0x20000];
+#define xm_arena               xm_arena_storage
+#define xm_arena_ffff          (xm_arena_storage + 0x10000)
+#else
 extern uint8_t *xm_arena;
 extern uint8_t *xm_arena_ffff;
+#endif
 #define XM_RAM                 xm_arena
 #define XM_RAM_FFFF            xm_arena_ffff
 /* Phase 7 (xmen2disasm docs/phases/P7-multiplayer.md R5): players 3 and 4 live in a region of their
@@ -194,6 +202,11 @@ struct mem {
     T get() const
     {
         uintptr_t u = (uintptr_t)b;
+#if defined(XMEN2_N64) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+        typedef T Fast __attribute__((may_alias));
+        if (__builtin_expect(((u ^ (uintptr_t)xm_arena) & (0xFFFE0000u | (sizeof(T) - 1))) == 0, 1))
+            return *(const Fast *)(u & ~(uintptr_t)0x10000u);
+#endif
         uintptr_t a = u - (uintptr_t)xm_arena;
         if (a < 0x20000u) {                       /* the arena (both views) */
             uint32_t off = (uint32_t)a & 0xFFFFu;
@@ -226,6 +239,13 @@ struct mem {
     void set(T v)
     {
         uintptr_t u = (uintptr_t)b;
+#if defined(XMEN2_N64) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+        typedef T Fast __attribute__((may_alias));
+        if (__builtin_expect(((u ^ (uintptr_t)xm_arena) & (0xFFFE0000u | (sizeof(T) - 1))) == 0, 1)) {
+            *(Fast *)(u & ~(uintptr_t)0x10000u) = v;
+            return;
+        }
+#endif
         uintptr_t a = u - (uintptr_t)xm_arena;
         if (a < 0x20000u) {
             uint32_t off = (uint32_t)a & 0xFFFFu;

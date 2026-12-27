@@ -12,7 +12,7 @@ extern "C" void x2_scene_check(GVDP*v,const uint16_t*pal,const uint16_t*referenc
  x2_native_effects_check(v,pal,reference);return;
 #endif
  if(!x2_scene_can(v))return;
- memset(x2_pattern_state,0,2048);
+ memset(x2_pattern_known,0,sizeof x2_pattern_known);
  static uint8_t low[320*224],high[320*224];static uint16_t out[320*240];
  for(int y=0;y<224;y++)x2_sprite_line(v,y,low+y*320,high+y*320);
  for(int i=0;i<320*240;i++)out[i]=i<320*224?pal[v->reg[7]&63]:1;

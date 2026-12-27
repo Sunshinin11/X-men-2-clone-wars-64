@@ -23,6 +23,7 @@ extern "C" {
 #endif
 unsigned short plat_sr(void);                 /* the interrupt state */
 void           plat_set_sr(unsigned short sr);   /* set it (a lower mask lets a pending interrupt in) */
+void           plat_two_step_tick(void);      /* N64: o primeiro V-int do quadro de dois campos, sem esperar */
 void           plat_wait_vint(void);          /* IRQ_WAIT */
 #ifdef __cplusplus
 }

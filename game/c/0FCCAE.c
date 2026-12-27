@@ -37,7 +37,7 @@ void SiberiaB1_FrameHook(void)
 	if (g_SiberiaIntro) {
 		if (g_Player1.x >> 8 > 0x360)
 			g_SiberiaIntro = 0;
-		if (IS_ALIVE(&g_Player2)) {
+		if (g_SiberiaIntro == 1 && IS_ALIVE(&g_Player2)) {
 			Snd_Stop(0x27);
 			Snd_Stop(0x28);
 			Snd_Stop(0x29);
@@ -47,6 +47,13 @@ void SiberiaB1_FrameHook(void)
 			Snd_Stop(0x2F);
 			Music_SetPlayerParams();
 			Music_PlayStage(0x27);
+#if defined(XMEN2_NATIVE)
+			/* phase 7: with three or more players the opening stays on (2: its music already done), so the
+			   others can still join after player 2; as before it ends once player 1 is past x $360 */
+			if (g_opt.players > 2)
+				g_SiberiaIntro = 2;
+			else
+#endif
 			g_SiberiaIntro = 0;
 		}
 	}

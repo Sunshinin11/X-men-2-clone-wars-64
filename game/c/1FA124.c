@@ -52,14 +52,18 @@ void Level_FrameLoop(void)
 		if (IS_ALIVE(&g_Player2))
 			++g_PlayersAlive;
 #if defined(XMEN2_NATIVE)
+		register char full = g_opt.full_rate_2p;
+
 		if (g_opt.players > 2) {	/* phase 7 (R9): players 3 and 4 count, the count kept to the original's 0-2 */
 			g_PlayersAlive = g_PlayersAlive + P34_AliveCount();
-			if (g_PlayersAlive > 2)
+			if (g_PlayersAlive > 2) {
 				g_PlayersAlive = 2;
+				full = 0;	/* three or four in play: always the two-player stepping */
+			}
 		}
 		/* phase 6 R3 (full_rate_2p): two players on the one-player stepping, so no frame-tick
 		   wait below and every counter steps by 1 (PlayerSelect_Run inherits the 0) */
-		g_TwoPlayerStep = g_PlayersAlive == 2 && !g_opt.full_rate_2p;
+		g_TwoPlayerStep = g_PlayersAlive == 2 && !full;
 #else
 		g_TwoPlayerStep = g_PlayersAlive == 2;
 #endif
@@ -203,9 +207,13 @@ void Level_FrameLoop(void)
 			(*g_Pause)(0);
 		if (g_SceneIndexSet)
 			return;
-		if (g_TwoPlayerStep && !g_LevelFreeze)
+		if (g_TwoPlayerStep && !g_LevelFreeze) {
+#if defined(N64)
+			plat_two_step_tick();	/* the platform shows this frame two fields after the last one */
+#endif
 			while (!g_FrameTick)
 				IRQ_WAIT();
+		}
 		VDP_WaitVBlank();
 		if (g_LevelFreeze)
 			continue;

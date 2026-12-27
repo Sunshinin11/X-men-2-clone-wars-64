@@ -10,6 +10,7 @@ struct X2SpriteDesc {
  uint8_t hf;         // horizontal flip (0 or 1)
  uint8_t vf;         // vertical flip (0 or 1)
  uint16_t tile;      // starting tile index in VRAM (0..2047)
+ uint8_t bank;       // 0: VRAM; 1, 2: os tiles proprios dos jogadores 3 e 4 (players_n64.hpp)
 };
 
 // Traverses the SAT linked list and extracts on-screen sprites in SAT order.
@@ -47,7 +48,7 @@ static inline int x2_sprite_extract(const GVDP* v, X2SpriteDesc* list, int max_o
      (uint8_t)((attr >> 15) & 1),
      (uint8_t)((attr >> 11) & 1),
      (uint8_t)((attr >> 12) & 1),
-     (uint16_t)(attr & 0x07FF)
+     (uint16_t)(attr & 0x07FF), 0
     };
    }
   }

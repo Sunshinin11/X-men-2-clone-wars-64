@@ -8,22 +8,20 @@ void x2_sprite_line(GVDP*,int,uint8_t*,uint8_t*);
 #ifndef X2_PLANE_CMD_CACHE
 #define X2_PLANE_CMD_CACHE 1
 #endif
-extern "C" uint8_t x2_pattern_state[2048];
+// Por tile, em bits (uma palavra por pagina de 32 tiles): ja olhado, e se ele tem algum pixel. Cabe em poucas linhas do cache.
+extern "C" uint32_t x2_pattern_known[64],x2_pattern_drawn[64];
 // A pattern whose 64 pixels are all colour 0 draws nothing (index 0 is
 // transparent in every material), so its rectangle is skipped.
+static inline void x2_tile_look(const GVDP*v,unsigned tile){
+ const uint32_t*p=(const uint32_t*)(v->vram+tile*32);const uint32_t bit=1u<<(tile&31);
+ bool drawn=(p[0]|p[1]|p[2]|p[3])||(p[4]|p[5]|p[6]|p[7]);
+ if(drawn)x2_pattern_drawn[tile>>5]|=bit;else x2_pattern_drawn[tile>>5]&=~bit;
+ x2_pattern_known[tile>>5]|=bit;
+}
 static inline bool x2_tile_blank(const GVDP*v,unsigned tile){
- tile&=2047;uint8_t s=x2_pattern_state[tile];
- if(!s){
-#if X2_PLANE_CMD_CACHE
-  const uint32_t*p=(const uint32_t*)(v->vram+tile*32);
-  uint32_t o=p[0]|p[1]|p[2]|p[3]|p[4]|p[5]|p[6]|p[7];
-  s=o?2:1;
-#else
-  const uint8_t*p=v->vram+tile*32;uint8_t o=0;for(int i=0;i<32;i++)o|=p[i];s=o?2:1;
-#endif
-  x2_pattern_state[tile]=s;
- }
- return s==1;
+ tile&=2047;
+ if(!(x2_pattern_known[tile>>5]>>(tile&31)&1))x2_tile_look(v,tile);
+ return !(x2_pattern_drawn[tile>>5]>>(tile&31)&1);
 }
 struct X2Tile {int16_t x,y;uint8_t w,h,sx,sy;uint16_t attr;};
 static inline int x2_tiles(unsigned c){return (c&3)==1?64:(c&3)==3?128:32;}

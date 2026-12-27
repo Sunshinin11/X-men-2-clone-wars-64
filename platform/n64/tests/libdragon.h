@@ -5,7 +5,7 @@
 #include <cassert>
 #include <cstdarg>
 struct surface_t{void*buffer;};
-struct joypad_buttons_t{unsigned a,b,c_right,start,d_up,d_down,d_left,d_right;};
+struct joypad_buttons_t{unsigned a,b,c_left,c_down,c_right,start,d_up,d_down,d_left,d_right;};
 typedef int joypad_port_t;
 #define assertf(c,...) assert(c)
 #define RESOLUTION_320x240 0
