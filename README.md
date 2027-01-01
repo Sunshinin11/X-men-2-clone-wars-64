@@ -1,5 +1,7 @@
 # X-Men 2: Clone Wars para Nintendo 64
 
+> 🚧 **WIP (Work in Progress):** projeto em desenvolvimento.
+
 ![Versão](https://img.shields.io/badge/vers%C3%A3o-1.0.1-c8102e) ![Plataforma](https://img.shields.io/badge/plataforma-Nintendo%2064-2b2b2b) ![SDK](https://img.shields.io/badge/SDK-libdragon-e03c31) ![Expansion Pak](https://img.shields.io/badge/Expansion%20Pak-necess%C3%A1rio-b8860b) ![Jogadores](https://img.shields.io/badge/jogadores-1%20a%204-1f6feb) ![FPS](https://img.shields.io/badge/fps-60-2e7d32) ![ROM](https://img.shields.io/badge/ROM-n%C3%A3o%20inclusa-52525b)
 
 [![Listed on PlayPorted](https://playported.com/badge.svg)](https://playported.com/ports/4599-x-men-2-clone-wars/)
@@ -74,6 +76,8 @@ Port de N64: [Sunshinin11](https://github.com/Sunshinin11). Base: [crabsmack/xme
 <a id="english"></a>
 
 # X-Men 2: Clone Wars for Nintendo 64
+
+> 🚧 **WIP (Work in Progress):** this project is still in development.
 
 ![Version](https://img.shields.io/badge/version-1.0.1-c8102e) ![Platform](https://img.shields.io/badge/platform-Nintendo%2064-2b2b2b) ![SDK](https://img.shields.io/badge/SDK-libdragon-e03c31) ![Expansion Pak](https://img.shields.io/badge/Expansion%20Pak-required-b8860b) ![Players](https://img.shields.io/badge/players-1%20to%204-1f6feb) ![FPS](https://img.shields.io/badge/fps-60-2e7d32) ![ROM](https://img.shields.io/badge/ROM-not%20included-52525b)
 
